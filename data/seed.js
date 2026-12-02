@@ -28,6 +28,90 @@ export const CATEGORIES = [
   { id: 'market',   en: 'Market & societal',   sv: 'Marknad & samhälle', icon: '↗' },
   { id: 'internal', en: 'Internal affairs',    sv: 'Interna frågor',     icon: '●' },
   { id: 'events',   en: 'Events',              sv: 'Evenemang',          icon: '◷' },
+  { id: 'meetings', en: 'Meeting summaries',   sv: 'Mötessammanfattningar', icon: '▶' },
+];
+
+// Region West's local markets, as listed in SEB's case presentation (Nov 2026).
+export const MARKETS = [
+  { id: 'gbg',       en: 'Gothenburg City',                              sv: 'Göteborg City' },
+  { id: 'jkpg',      en: 'Jönköping',                                    sv: 'Jönköping' },
+  { id: 'finnveden', en: 'Finnveden/Värnamo',                            sv: 'Finnveden/Värnamo' },
+  { id: 'halland',   en: 'Halland: Halmstad/Falkenberg/Varberg',         sv: 'Halland: Halmstad/Falkenberg/Varberg' },
+  { id: 'hisingen',  en: 'Hisingen/Hönö',                                sv: 'Hisingen/Hönö' },
+  { id: 'karlstad',  en: 'Karlstad/Åmål',                                sv: 'Karlstad/Åmål' },
+  { id: 'kungsbacka',en: 'Kungsbacka/Sisjön',                            sv: 'Kungsbacka/Sisjön' },
+  { id: 'lerum',     en: 'Lerum/Partille',                               sv: 'Lerum/Partille' },
+  { id: 'nbohus',    en: 'North Bohuslän: Kungshamn/Trollhättan/Uddevalla', sv: 'Norra Bohuslän: Kungshamn/Trollhättan/Uddevalla' },
+  { id: 'sbohus',    en: 'South Bohuslän: Kungälv/Stenungssund',         sv: 'Södra Bohuslän: Kungälv/Stenungssund' },
+  { id: 'sjuharad',  en: 'Sjuhärad: Borås/Ulricehamn',                   sv: 'Sjuhärad: Borås/Ulricehamn' },
+  { id: 'skaraborg', en: 'Skaraborg: Lidköping/Skövde',                  sv: 'Skaraborg: Lidköping/Skövde' },
+  { id: 'vetlanda',  en: 'Vetlanda',                                     sv: 'Vetlanda' },
+];
+
+// Proposed regional rule (our recommendation, not current SEB policy):
+// internal meetings go into one weekly info window; the rest of the week is client time.
+export const REGION_POLICY = { infoWindow: { weekday: 2, start: '08:30', end: '10:00' } };
+
+// Who is accountable for each kind of information (proposed roles).
+export const OWNERS = {
+  company:  { en: 'Region West editor (Communications)', sv: 'Region Västs redaktör (Kommunikation)' },
+  internal: { en: 'Region West office management',       sv: 'Kontorsledningen Region Väst' },
+  legal:    { en: 'Compliance, Region West',             sv: 'Compliance, Region Väst' },
+  market:   { en: 'Investment specialists',              sv: 'Investeringsspecialister' },
+  events:   { en: 'Region West editor (Communications)', sv: 'Region Västs redaktör (Kommunikation)' },
+  meetings: { en: 'Meeting organiser + Region West editor', sv: 'Mötesarrangör + Region Västs redaktör' },
+};
+
+// Recurring internal meetings (FICTIONAL samples modelled on the case description:
+// large online meetings with thousands of attendees, divisional updates, regional and team meetings).
+// oneWay: information is broadcast, little discussion → a written summary is enough (lean channel).
+// core:   needed for the employee's daily decisions → attend live if it is two-way.
+export const MEETINGS = [
+  { id: 'm-huddle', weekday: 1, start: '08:30', minutes: 10, format: 'onsite', attendees: 8, oneWay: false, core: true,
+    segments: [], roles: ['advisor', 'specialist', 'teamlead'], mandatoryFor: [],
+    title: { en: 'Monday team huddle (10 min, runs on the 3-minute update)', sv: 'Måndagens teammöte (10 min, utgår från 3-minutersuppdateringen)' },
+    organiser: { en: 'Your team lead', sv: 'Din teamchef' },
+    purpose: { en: 'Go through this week\'s top items together and agree who does what.', sv: 'Gå igenom veckans viktigaste nyheter tillsammans och bestäm vem som gör vad.' } },
+  { id: 'm-region-info', weekday: 2, start: '08:30', minutes: 45, format: 'onsite', attendees: 60, oneWay: false, core: true,
+    segments: [], roles: [], mandatoryFor: [],
+    title: { en: 'Region West info hour', sv: 'Region Västs informationstimme' },
+    organiser: { en: 'Region West management', sv: 'Ledningen Region Väst' },
+    purpose: { en: 'Regional priorities, questions and decisions – the one place for two-way internal information.', sv: 'Regionala prioriteringar, frågor och beslut – det enda forumet för internt dialogmöte.' } },
+  { id: 'm-amlr', weekday: 2, start: '09:15', minutes: 45, format: 'onsite', attendees: 25, oneWay: false, core: true,
+    segments: ['pwm', 'fo', 'adv'], roles: ['advisor', 'teamlead', 'compliance'], mandatoryFor: ['advisor', 'teamlead'],
+    title: { en: 'AMLR readiness workshop – client documentation', sv: 'AMLR-workshop – kunddokumentation' },
+    organiser: { en: 'Compliance, Region West', sv: 'Compliance, Region Väst' },
+    purpose: { en: 'Practise the new ownership checks on real (anonymised) client cases.', sv: 'Öva de nya ägarkontrollerna på riktiga (anonymiserade) kundfall.' } },
+  { id: 'm-strategy', weekday: 1, start: '16:00', minutes: 45, format: 'online', attendees: 800, oneWay: true, core: false,
+    segments: ['pwm', 'adv', 'inv'], roles: [], mandatoryFor: [],
+    title: { en: 'Investment strategy outlook (webcast)', sv: 'Investeringsstrategi – utsikter (webbsändning)' },
+    organiser: { en: 'Investment Strategy, Group', sv: 'Investeringsstrategi, koncernen' },
+    purpose: { en: 'House view on markets for the coming month.', sv: 'Bankens marknadssyn för den kommande månaden.' } },
+  { id: 'm-wam', weekday: 3, start: '13:00', minutes: 60, format: 'online', attendees: 1200, oneWay: true, core: false,
+    segments: ['pwm', 'fo', 'inv'], roles: [], mandatoryFor: [],
+    title: { en: 'Wealth & Asset Management monthly update (webcast)', sv: 'Wealth & Asset Management – månadsuppdatering (webbsändning)' },
+    organiser: { en: 'Wealth & Asset Management division', sv: 'Divisionen Wealth & Asset Management' },
+    purpose: { en: 'Division news, product changes and results.', sv: 'Nyheter från divisionen, produktförändringar och resultat.' } },
+  { id: 'm-credit', weekday: 3, start: '15:00', minutes: 60, format: 'online', attendees: 40, oneWay: false, core: true,
+    segments: ['credit'], roles: [], mandatoryFor: [],
+    title: { en: 'Credit policy forum', sv: 'Kreditpolicyforum' },
+    organiser: { en: 'Credit, Region West', sv: 'Kredit, Region Väst' },
+    purpose: { en: 'Discuss changes in lending policy and difficult cases.', sv: 'Diskutera ändringar i kreditpolicyn och svåra ärenden.' } },
+  { id: 'm-townhall', weekday: 4, start: '10:00', minutes: 60, format: 'online', attendees: 5000, oneWay: true, core: false,
+    segments: [], roles: [], mandatoryFor: [],
+    title: { en: 'Group town hall (online, all employees)', sv: 'Koncernens stormöte (online, alla medarbetare)' },
+    organiser: { en: 'Group Communications', sv: 'Koncernkommunikation' },
+    purpose: { en: 'CEO update on strategy and results for all employees.', sv: 'VD:s genomgång av strategi och resultat för alla medarbetare.' } },
+  { id: 'm-esg', weekday: 4, start: '14:00', minutes: 45, format: 'online', attendees: 600, oneWay: true, core: false,
+    segments: ['pwm', 'adv', 'inv'], roles: [], mandatoryFor: [],
+    title: { en: 'Sustainable products briefing (webcast)', sv: 'Hållbara produkter – genomgång (webbsändning)' },
+    organiser: { en: 'Wealth & Asset Management division', sv: 'Divisionen Wealth & Asset Management' },
+    purpose: { en: 'New sustainable fund range and how to present it.', sv: 'Det nya utbudet hållbara fonder och hur det presenteras.' } },
+  { id: 'm-fo-clinic', weekday: 5, start: '13:00', minutes: 60, format: 'onsite', attendees: 12, oneWay: false, core: false,
+    segments: ['fo'], roles: [], mandatoryFor: [],
+    title: { en: 'Family Office case clinic', sv: 'Family Office – ärendeklinik' },
+    organiser: { en: 'Family Office Sweden', sv: 'Family Office Sverige' },
+    purpose: { en: 'Peer discussion of complex family cases. Useful, not essential every week.', sv: 'Kollegial diskussion om komplexa familjeärenden. Nyttigt, men inte nödvändigt varje vecka.' } },
 ];
 
 export const URGENCY = ['info', 'important', 'urgent'];
@@ -35,9 +119,9 @@ export const URGENCY = ['info', 'important', 'urgent'];
 // Demo employees. Passwords are demo-only and listed on the login screen.
 // Each gets an encrypted personal vault on first run.
 export const DEMO_USERS = [
-  { username: 'anna',  password: 'demo-anna',  name: 'Anna Lindqvist', role: 'advisor',    segments: ['pwm', 'adv'],     office: 'Göteborg' },
-  { username: 'erik',  password: 'demo-erik',  name: 'Erik Johansson', role: 'teamlead',   segments: ['fo', 'pwm'],      office: 'Göteborg' },
-  { username: 'sara',  password: 'demo-sara',  name: 'Sara Nilsson',   role: 'compliance', segments: ['pwm', 'fo', 'adv', 'inv', 'credit'], office: 'Göteborg' },
+  { username: 'anna',  password: 'demo-anna',  name: 'Anna Lindqvist', role: 'advisor',    segments: ['pwm', 'adv'],     office: 'gbg' },
+  { username: 'erik',  password: 'demo-erik',  name: 'Erik Johansson', role: 'teamlead',   segments: ['fo', 'pwm'],      office: 'jkpg' },
+  { username: 'sara',  password: 'demo-sara',  name: 'Sara Nilsson',   role: 'compliance', segments: ['pwm', 'fo', 'adv', 'inv', 'credit'], office: 'gbg' },
 ];
 
 const ALL = ['pwm', 'fo', 'adv', 'inv', 'credit'];
@@ -282,6 +366,52 @@ export const POSTS = [
     action: { en: 'Send seminar invitations to clients', sv: 'Skicka seminarieinbjudningar till kunder', due: '2027-01-08' },
   },
   {
+    id: 'p-sum-townhall', category: 'meetings', urgency: 'info', date: '2026-11-27', sample: true, meetingId: 'm-townhall',
+    segments: [], roles: [], readMinutes: 1,
+    source: { name: 'Region West editor – summary of the Group town hall', url: '', kind: 'internal' },
+    title: { en: 'Town hall in 3 minutes: three things that matter for Private Banking', sv: 'Stormötet på 3 minuter: tre saker som spelar roll för Private Banking' },
+    summary: {
+      en: '1) Growth in Private Banking outside Stockholm stays a priority for 2027. 2) A new advisory tool is piloted in Q2. 3) No change to the bonus model. Recording available on the intranet (60 min).',
+      sv: '1) Tillväxt inom Private Banking utanför Stockholm är fortsatt prioriterat 2027. 2) Ett nytt rådgivningsverktyg testas under Q2. 3) Ingen ändring av bonusmodellen. Inspelning finns på intranätet (60 min).',
+    },
+    impact: { en: 'Nothing to do now. You saved the 60-minute webcast – this summary was checked by the organiser.', sv: 'Inget att göra nu. Du sparade den 60 minuter långa sändningen – sammanfattningen är granskad av arrangören.' },
+  },
+  {
+    id: 'p-sum-wam', category: 'meetings', urgency: 'important', date: '2026-11-25', sample: true, meetingId: 'm-wam',
+    segments: ['pwm', 'fo', 'inv'], roles: [], readMinutes: 1,
+    source: { name: 'Region West editor – summary of the WAM monthly update', url: '', kind: 'internal' },
+    title: { en: 'WAM update in 3 minutes: two fund changes clients will notice', sv: 'WAM-uppdateringen på 3 minuter: två fondändringar som kunderna märker' },
+    summary: {
+      en: 'Two funds merge in February 2027 and one fee is lowered. Client letters go out automatically in January.',
+      sv: 'Två fonder slås samman i februari 2027 och en avgift sänks. Kundbrev skickas automatiskt i januari.',
+    },
+    impact: { en: 'Expect questions after the letters arrive; a Q&A sheet comes from the editor before 15 January.', sv: 'Räkna med frågor när breven kommer; redaktören skickar ett frågor-och-svar-underlag före 15 januari.' },
+    action: { en: 'Check which of your clients hold the merging funds', sv: 'Kontrollera vilka av dina kunder som äger fonderna som slås samman', due: '2027-01-15' },
+  },
+  {
+    id: 'p-jkpg-breakfast', category: 'events', urgency: 'info', date: '2026-11-29', sample: true, markets: ['jkpg', 'finnveden', 'vetlanda'],
+    segments: ['pwm', 'fo', 'adv'], roles: [], readMinutes: 1,
+    source: { name: 'Jönköping office', url: '', kind: 'internal' },
+    title: { en: 'Jönköping: client breakfast on the 2027 market outlook, 22 January', sv: 'Jönköping: kundfrukost om marknadsutsikterna 2027, 22 januari' },
+    summary: {
+      en: 'Breakfast seminar at the Jönköping office, Södra Strandgatan 13, 22 January 2027 at 07:45. Room for 30 guests; Värnamo and Vetlanda advisors are welcome to invite clients.',
+      sv: 'Frukostseminarium på kontoret i Jönköping, Södra Strandgatan 13, 22 januari 2027 kl. 07.45. Plats för 30 gäster; rådgivare i Värnamo och Vetlanda får gärna bjuda in kunder.',
+    },
+    impact: { en: 'A natural reason to meet clients you have not seen this autumn.', sv: 'Ett naturligt skäl att träffa kunder du inte sett i höst.' },
+    action: { en: 'Invite up to three client households', sv: 'Bjud in upp till tre kundhushåll', due: '2027-01-12' },
+  },
+  {
+    id: 'p-gbg-parking', category: 'internal', urgency: 'info', date: '2026-11-26', sample: true, markets: ['gbg', 'hisingen', 'lerum', 'kungsbacka'],
+    segments: [], roles: [], readMinutes: 1,
+    source: { name: 'Gothenburg City office', url: '', kind: 'internal' },
+    title: { en: 'Gothenburg: client parking moves during renovation (Jan–Mar)', sv: 'Göteborg: kundparkeringen flyttar under renoveringen (jan–mar)' },
+    summary: {
+      en: 'From 7 January 2027 client parking is in the garage next door. Reception has free parking tickets.',
+      sv: 'Från 7 januari 2027 finns kundparkeringen i garaget intill. Receptionen har gratis parkeringsbiljetter.',
+    },
+    impact: { en: 'Mention it in meeting invitations to clients who drive.', sv: 'Nämn det i mötesinbjudan till kunder som kommer med bil.' },
+  },
+  {
     id: 'p-holiday', category: 'internal', urgency: 'info', date: '2026-11-21', sample: true,
     segments: ALL, roles: [], readMinutes: 1,
     source: { name: 'Region West – Office', url: '', kind: 'internal' },
@@ -294,3 +424,5 @@ export const POSTS = [
     action: { en: 'Register holiday availability', sv: 'Anmäl tillgänglighet i jul', due: '2026-12-10' },
   },
 ].map(p => ({ status: 'published', author: p.source.name, attachments: [], ...p }));
+// Older drafts of this file used a free-text office name.
+export const marketOf = office => MARKETS.find(m => m.id === office) ? office : 'gbg';
