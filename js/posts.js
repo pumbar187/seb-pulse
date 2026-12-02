@@ -4,10 +4,10 @@
 // to approvers (Compliance, Communications). No read counts, likes, or any
 // other per-person activity is ever written here.
 
-import { POSTS, ROLES } from '../data/seed.js';
+import { POSTS, ROLES, marketOf } from '../data/seed.js';
 
 const KEY = 'pulse:shared:posts';
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
 
 function load() {
   const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -81,7 +81,8 @@ export function remove(u, id) {
 // ── Personalisation: rank by relevance to MY segments/role ───────────
 const U = { info: 0, important: 1, urgent: 2 };
 export function score(p, profile, readMap) {
-  const segHit = !p.segments?.length || p.segments.some(s => profile.segments.includes(s));
+  const segHit = (!p.segments?.length || p.segments.some(s => profile.segments.includes(s))) &&
+    (!p.markets?.length || p.markets.includes(marketOf(profile.office)));
   const roleHit = !p.roles?.length || p.roles.includes(profile.role);
   const ageDays = (Date.now() - new Date(p.date)) / 864e5;
   let s = 0;
@@ -94,6 +95,7 @@ export function score(p, profile, readMap) {
   return s;
 }
 export const relevant = (p, profile) =>
+  (!p.markets?.length || p.markets.includes(marketOf(profile.office))) &&
   (!p.segments?.length || p.segments.some(s => profile.segments.includes(s))) &&
   (!p.roles?.length || p.roles.includes(profile.role) || p.urgency === 'urgent');
 

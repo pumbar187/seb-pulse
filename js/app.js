@@ -3,7 +3,8 @@
 import * as sec from './security.js';
 import * as posts from './posts.js';
 import * as integ from './integrations.js';
-import { SEGMENTS, ROLES, CATEGORIES, DEMO_USERS } from '../data/seed.js';
+import * as meet from './meetings.js';
+import { SEGMENTS, ROLES, CATEGORIES, DEMO_USERS, MARKETS, OWNERS, REGION_POLICY, MEETINGS, marketOf } from '../data/seed.js';
 import { t, setLang, lang } from './i18n.js';
 
 const $app = document.getElementById('app');
@@ -20,6 +21,7 @@ const ui = {
   view: 'feed', scope: 'mine', q: '', cat: '', urgentOnly: false,
   postId: null, onbStep: 0, regMode: false, emailCode: null, emailPending: '',
   calConsent: null, digestMode: 'daily', loginErr: '', busy: false, composeOpen: false,
+  meetScope: 'mine', huddleIdx: 0,
 };
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; render(); });
@@ -65,6 +67,20 @@ function download(name, text, type) {
 const catOf = id => CATEGORIES.find(c => c.id === id) || CATEGORIES[0];
 const segName = id => L(SEGMENTS.find(s => s.id === id));
 const roleName = id => L(ROLES.find(r => r.id === id));
+const marketName = id => L(MARKETS.find(m => m.id === marketOf(id)));
+const weekdayName = n => { const d = new Date(2026, 10, 29 + n); return d.toLocaleDateString(lang() === 'sv' ? 'sv-SE' : 'en-GB', { weekday: 'long' }); };
+const hm = min => min >= 60 ? `${Math.floor(min / 60)} h ${min % 60 ? (min % 60) + ' min' : ''}`.trim() : `${min} min`;
+
+// ── Meeting guide helpers ───────────────────────────────────────────
+// The suggestion is the default; the employee always decides (stored only in their vault).
+const DEFAULT_CHOICE = { live: 'live', optional: 'live', summary: 'summary', skip: 'skip' };
+function meetingChoice(m) {
+  const own = (V().meetings || {})[m.id];
+  return own || DEFAULT_CHOICE[meet.triage(m, P()).level];
+}
+// Only meetings meant for this employee count – skipping someone else's meeting saves nothing.
+const meetingsSaved = () => meet.minutesSaved(meet.thisWeek().filter(m => meet.relevantTo(m, P())), meetingChoice);
+const summaryPostFor = id => posts.list(sec.me()).find(p => p.meetingId === id && p.status === 'published');
 
 let calCache = null;
 function events() {
@@ -82,8 +98,9 @@ function weekStats() {
   const reads = Object.values(v.read).filter(ts => ts > since).length;
   const acts = Object.values(v.actioned).filter(ts => ts > since).length;
   const digs = v.stats.digests.filter(ts => ts > since).length;
-  const saved = reads * MIN_PER_READ + acts * MIN_PER_ACTION + digs * MIN_PER_DIGEST;
-  return { reads, acts, digs, saved };
+  const meetSaved = meetingsSaved();
+  const saved = reads * MIN_PER_READ + acts * MIN_PER_ACTION + digs * MIN_PER_DIGEST + meetSaved;
+  return { reads, acts, digs, saved, meetSaved };
 }
 
 // ── Feed data ───────────────────────────────────────────────────────
@@ -195,7 +212,7 @@ function viewLock() {
 // ── Onboarding: role → segments → install (target: < 2 minutes) ────
 function viewOnboarding() {
   const p = P(), s = ui.onbStep;
-  const dots = [0, 1, 2].map(i => `<span class="dot ${i <= s ? 'on' : ''}"></span>`).join('');
+  const dots = [0, 1, 2, 3].map(i => `<span class="dot ${i <= s ? 'on' : ''}"></span>`).join('');
   let body = '';
   if (s === 0) body = `
     <h1>${t('hi', { name: esc(p.name.split(' ')[0]) })}</h1>
@@ -212,6 +229,13 @@ function viewOnboarding() {
     </div>
     <button class="btn primary" data-act="onb-next" ${p.segments.length ? '' : 'disabled'}>${t('continue')}</button>`;
   if (s === 2) body = `
+    <h1>${t('onb_market_title')}</h1>
+    <p class="muted">${t('onb_market')}</p>
+    <div class="choices compact">${MARKETS.map(m => `
+      <button class="choice ${marketOf(p.office) === m.id ? 'on' : ''}" data-act="set-market" data-id="${m.id}" aria-pressed="${marketOf(p.office) === m.id}">${L(m)}</button>`).join('')}
+    </div>
+    <button class="btn primary" data-act="onb-next">${t('continue')}</button>`;
+  if (s === 3) body = `
     <h1>${t('install_title')}</h1>
     <p class="muted">${t('install_sub')}</p>
     ${installBlock()}
@@ -240,16 +264,15 @@ function installBlock() {
 function shell() {
   const prof = P();
   const nav = [
-    ['feed', '▤', t('nav_feed')], ['digest', '⏱', t('nav_digest')], ['week', '▦', t('nav_week')],
+    ['feed', '▤', t('nav_feed')], ['digest', '⏱', t('nav_digest')], ['meet', '◎', t('nav_meet')], ['week', '▦', t('nav_week')],
     ...(posts.canPost(prof) ? [['post', '✎', t('nav_post')]] : []),
     ['settings', '⚙', t('nav_settings')],
   ];
-  const view = { feed: viewFeed, detail: viewDetail, digest: viewDigest, week: viewWeek, post: viewPost, settings: viewSettings }[ui.view] || viewFeed;
+  const view = { feed: viewFeed, detail: viewDetail, digest: viewDigest, meet: viewMeet, huddle: viewHuddle, week: viewWeek, post: viewPost, settings: viewSettings }[ui.view] || viewFeed;
   const initials = prof.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   return `<div class="shell">
     <header class="top">
-      ${logo()}<div class="brand"><b>SEB Pulse</b><span>Private Banking · ${t('region_west')}</span></div>
-      <span class="grow"></span>
+      ${logo()}<div class="brand"><b>SEB Pulse</b><span>${t('region_west')} · ${esc(marketName(prof.office))}</span></div>
       ${langBtn()}
       <button class="avatar" data-act="nav" data-v="settings" aria-label="${t('nav_settings')}" title="${esc(prof.name)} – ${t('only_you')}">${esc(initials)}</button>
     </header>
@@ -270,6 +293,7 @@ function impactWidget() {
       <span class="small">${t('impact_title')}</span>
       <b class="big-num">${s.saved}<small> min</small></b>
       <span class="small">${t('impact_sub', { n: num(s.saved / 60) })}</span>
+      ${s.meetSaved ? `<button class="impact-meet small" data-act="nav" data-v="meet">◎ ${t('impact_meet', { m: hm(s.meetSaved) })} →</button>` : ''}
     </div>
     <div class="impact-grid">
       <div><b>${s.reads}</b><span>${t('stat_read')}</span></div>
@@ -309,7 +333,7 @@ function viewFeed() {
       <button role="tab" aria-selected="${ui.scope === 'mine'}" class="${ui.scope === 'mine' ? 'on' : ''}" data-act="scope" data-s="mine">${t('my_feed')}</button>
       <button role="tab" aria-selected="${ui.scope === 'all'}" class="${ui.scope === 'all' ? 'on' : ''}" data-act="scope" data-s="all">${t('all_news')}</button>
     </div>
-    <p class="small muted scope-note">${ui.scope === 'mine' ? t('mine_note', { segs: P().segments.map(segName).join(', '), role: roleName(P().role) }) : t('all_note')}</p>
+    <p class="small muted scope-note">${ui.scope === 'mine' ? t('mine_note', { segs: P().segments.map(segName).join(', '), role: roleName(P().role), m: marketName(P().office) }) : t('all_note')}</p>
     <div class="search"><span aria-hidden="true">⌕</span><input type="search" data-input="q" value="${esc(ui.q)}" placeholder="${t('search_ph')}" aria-label="${t('search_ph')}"></div>
     <div class="chips" role="group" aria-label="${t('categories')}">
       <button class="chip ${!ui.cat && !ui.urgentOnly ? 'on' : ''}" data-act="cat" data-c="">${t('all')}</button>
@@ -332,7 +356,9 @@ function viewDetail() {
       <span class="urg ${p.urgency}">${t('u_' + p.urgency)}</span>
       ${p.sample ? `<span class="tag sample">${t('sample')}</span>` : ''}</div>
     <h1>${esc(L(p.title))}</h1>
-    <p class="src small muted">${esc(p.source.name)} · ${fmtDate(p.date)}${p.segments?.length ? ' · ' + p.segments.map(segName).join(', ') : ''}</p>
+    <p class="src small muted">${esc(p.source.name)} · ${fmtDate(p.date)}${p.segments?.length ? ' · ' + p.segments.map(segName).join(', ') : ''}${p.markets?.length ? ' · 📍 ' + p.markets.map(marketName).join(', ') : ''}</p>
+    ${OWNERS[p.category] ? `<p class="owner small">👤 ${t('owner')}: <b>${esc(L(OWNERS[p.category]))}</b></p>` : ''}
+    ${p.meetingId ? `<p class="note small">◎ ${t('replaces_meeting', { m: esc(L((MEETINGS.find(x => x.id === p.meetingId) || {}).title)) })}</p>` : ''}
     <h2 class="h-sm">${t('ai_summary')}</h2>
     <p>${esc(L(p.summary))}</p>
     <div class="callout"><h2 class="h-sm">${t('what_means')}</h2><p>${esc(L(p.impact))}</p></div>
@@ -371,6 +397,7 @@ function viewDigest() {
   const { items, minutes } = digestItems();
   const slot = V().calendar.provider ? integ.bestDigestSlot(events()) : null;
   return `<h1 class="page-title">${t('digest_title')}</h1>
+    ${P().role === 'teamlead' ? `<button class="btn huddle-btn" data-act="huddle-start">▶ ${t('huddle_start')}</button>` : ''}
     <div class="seg-toggle">
       <button class="${ui.digestMode === 'daily' ? 'on' : ''}" data-act="digest-mode" data-m="daily">${t('daily')}</button>
       <button class="${ui.digestMode === 'weekly' ? 'on' : ''}" data-act="digest-mode" data-m="weekly">${t('weekly')}</button>
@@ -395,6 +422,7 @@ function viewDigest() {
 function viewWeek() {
   const acts = openActions();
   const added = V().calendar.added;
+  const myMeet = meet.thisWeek().filter(m => meetingChoice(m) === 'live');
   if (!V().calendar.provider) {
     return `<h1 class="page-title">${t('week_title')}</h1>
       <div class="empty-cta"><p>${t('week_connect')}</p><button class="btn primary" data-act="nav" data-v="settings">▦ ${t('connect_calendar')}</button></div>
@@ -403,23 +431,115 @@ function viewWeek() {
   const ev = events();
   const days = [];
   for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() + i); days.push(d); }
+  let clientTotal = 0, internalTotal = 0;
+  const html = days.map(d => {
+    const key = integ.ymd(d);
+    const items = [];
+    for (const e of ev.filter(e => integ.ymd(e.start) === key)) {
+      if (e.kind === 'client') clientTotal += (e.end - e.start) / 60e3;
+      items.push({ at: e.start, h: `<li class="ev ${e.kind}" data-tag="${t('client_tag')}"><span class="time">${fmtTime(e.start)}</span>${esc(L(e.title))}</li>` });
+    }
+    for (const m of myMeet.filter(m => integ.ymd(m.startAt) === key)) {
+      internalTotal += m.minutes;
+      const clash = meet.collisions(m, ev);
+      items.push({ at: m.startAt, h: `<li class="ev meeting ${clash.length ? 'clash' : ''}"><span class="time">${fmtTime(m.startAt)}</span>
+        <span>◎ ${esc(L(m.title))}${clash.length ? `<br><span class="small">⚠ ${t('clash', { c: esc(L(clash[0].title)) })}</span>` : ''}</span></li>` });
+    }
+    const win = meet.infoWindowOn(d);
+    if (win) items.push({ at: win.start, h: `<li class="ev window"><span class="time">${fmtTime(win.start)}</span>🛡 ${t('info_window_line', { to: fmtTime(win.end) })}</li>` });
+    for (const p of acts.filter(p => p.action.due === key)) items.push({ at: new Date(key + 'T23:00'), h: `<li class="ev deadline"><span class="time">⚑</span><button class="link" data-act="open" data-id="${p.id}">${esc(L(p.action))}</button></li>` });
+    for (const a of added.filter(a => a.date === key && !acts.some(p => p.id === a.postId && p.action.due === key))) items.push({ at: new Date(key + 'T23:00'), h: `<li class="ev deadline"><span class="time">⚑</span>${esc(a.title)}</li>` });
+    if (!items.length) return '';
+    const gap = integ.gaps(ev.concat(myMeet.map(m => ({ start: m.startAt, end: m.endAt }))), d, 15)[0];
+    if (gap) items.push({ at: gap.start, h: `<li class="ev gap"><span class="time">${fmtTime(gap.start)}</span>${t('gap_digest', { m: Math.round((gap.end - gap.start) / 60e3) })}</li>` });
+    items.sort((a, b) => a.at - b.at);
+    const cMin = ev.filter(e => e.kind === 'client' && integ.ymd(e.start) === key).reduce((s, e) => s + (e.end - e.start) / 60e3, 0);
+    return `<section class="day"><h2>${i18nDay(d)} <span class="small muted">· ${t('client_time', { h: num(cMin / 60) })}</span></h2><ul>${items.map(x => x.h).join('')}</ul></section>`;
+  }).join('');
   return `<h1 class="page-title">${t('week_title')}</h1>
     <p class="small muted">${t('week_sub', { p: providerName() })}</p>
-    ${days.map(d => {
-      const key = integ.ymd(d);
-      const de = ev.filter(e => integ.ymd(e.start) === key);
-      const dl = acts.filter(p => p.action.due === key);
-      const ad = added.filter(a => a.date === key && !dl.some(p => p.id === a.postId));
-      if (!de.length && !dl.length && !ad.length) return '';
-      const gap = integ.gaps(ev, d, 15)[0];
-      const clientMin = de.filter(e => e.kind === 'client').reduce((s, e) => s + (e.end - e.start) / 60e3, 0);
-      return `<section class="day"><h2>${i18nDay(d)} <span class="small muted">· ${t('client_time', { h: num(clientMin / 60) })}</span></h2>
-        <ul>${de.map(e => `<li class="ev ${e.kind}" data-tag="${t('client_tag')}"><span class="time">${fmtTime(e.start)}</span>${esc(L(e.title))}</li>`).join('')}
-        ${dl.map(p => `<li class="ev deadline"><span class="time">⚑</span><button class="link" data-act="open" data-id="${p.id}">${esc(L(p.action))}</button></li>`).join('')}
-        ${ad.map(a => `<li class="ev deadline"><span class="time">⚑</span>${esc(a.title)}</li>`).join('')}
-        ${gap ? `<li class="ev gap"><span class="time">${fmtTime(gap.start)}</span>${t('gap_digest', { m: Math.round((gap.end - gap.start) / 60e3) })}</li>` : ''}</ul></section>`;
-    }).join('')}
+    <div class="balance"><div><b>${num(clientTotal / 60)} h</b><span>${t('bal_client')}</span></div>
+      <div><b>${num(internalTotal / 60)} h</b><span>${t('bal_internal')}</span></div>
+      <button data-act="nav" data-v="meet"><b>${hm(meetingsSaved())}</b><span>${t('bal_saved')}</span></button></div>
+    ${html}
     <h2 class="h-sm">${t('later_deadlines')}</h2>${deadlineList(acts.filter(p => daysUntil(p.action.due) > 6))}`;
+}
+
+// ── Meeting guide ───────────────────────────────────────────────────
+function viewMeet() {
+  const prof = P(), ev = events();
+  const rows = meet.thisWeek().map(m => ({ m, tr: meet.triage(m, prof), c: meetingChoice(m) }));
+  const shown = ui.meetScope === 'mine' ? rows.filter(r => r.tr.level !== 'skip') : rows;
+  const count = lvl => rows.filter(r => r.tr.level === lvl).length;
+  const w = REGION_POLICY.infoWindow;
+  let lastDay = '';
+  const cards = shown.map(({ m, tr, c }) => {
+    const dayKey = integ.ymd(m.startAt);
+    const head = dayKey !== lastDay ? `<h2 class="h-sm">${i18nDay(m.startAt)}</h2>` : '';
+    lastDay = dayKey;
+    const clash = c === 'live' ? meet.collisions(m, ev) : [];
+    const outside = c === 'live' && m.weekday !== 1 && !meet.inInfoWindow(m);
+    const sum = summaryPostFor(m.id);
+    return `${head}<article class="mcard lvl-${tr.level}">
+      <div class="meta"><span class="mbadge ${tr.level}">${t('lvl_' + tr.level)}</span>
+        <span class="small muted">${fmtTime(m.startAt)}–${fmtTime(m.endAt)} · ${hm(m.minutes)}</span></div>
+      <h3>${esc(L(m.title))}</h3>
+      <p class="small muted">${esc(L(m.organiser))} · ${m.format === 'online' ? '💻 ' + t('online') : '🏢 ' + t('onsite')} · ${t('attendees', { n: m.attendees.toLocaleString(lang() === 'sv' ? 'sv-SE' : 'en-GB') })}</p>
+      <p class="small">${esc(L(m.purpose))}</p>
+      <p class="why small"><b>${t('why')}:</b> ${t(tr.why, { role: roleName(prof.role) })}</p>
+      ${clash.length ? `<p class="warn-line small">⚠ ${t('clash', { c: esc(L(clash[0].title)) })} (${fmtTime(clash[0].start)})</p>` : ''}
+      ${outside ? `<p class="warn-line small">🛡 ${t('outside_window', { day: weekdayName(w.weekday), from: w.start, to: w.end })}</p>` : ''}
+      <div class="choice-row" role="group" aria-label="${t('your_choice')}">
+        ${['live', 'summary', 'skip'].map(k => `<button class="${c === k ? 'on' : ''}" data-act="meet-choice" data-id="${m.id}" data-c="${k}" aria-pressed="${c === k}">${t('ch_' + k)}</button>`).join('')}
+      </div>
+      ${sum ? `<button class="link small" data-act="open" data-id="${sum.id}">▶ ${t('read_summary')}</button>` : (m.oneWay ? `<p class="small muted">${t('summary_promise')}</p>` : '')}
+    </article>`;
+  }).join('');
+  return `<h1 class="page-title">${t('meet_title')} <button class="info-inline" data-act="meet-info" aria-label="${t('meet_why_title')}">ⓘ</button></h1>
+    <p class="small muted">${t('meet_sub')}</p>
+    <div class="meet-sum">
+      <div><b>${count('live')}</b><span>${t('lvl_live')}</span></div>
+      <div><b>${count('optional')}</b><span>${t('lvl_optional')}</span></div>
+      <div><b>${count('summary')}</b><span>${t('lvl_summary')}</span></div>
+      <div><b>${count('skip')}</b><span>${t('lvl_skip')}</span></div>
+    </div>
+    <div class="saved-line">⏱ ${t('meet_saved', { m: hm(meetingsSaved()) })}</div>
+    <div class="note small">🛡 ${t('policy_note', { day: weekdayName(w.weekday), from: w.start, to: w.end })}</div>
+    <div class="row wrap">
+      <div class="seg-toggle"><button class="${ui.meetScope === 'mine' ? 'on' : ''}" data-act="meet-scope" data-s="mine">${t('my_meetings')}</button><button class="${ui.meetScope === 'all' ? 'on' : ''}" data-act="meet-scope" data-s="all">${t('all_meetings')}</button></div>
+      <button class="btn small ghost" data-act="meet-reset">↺ ${t('follow_suggestions')}</button>
+    </div>
+    ${cards || `<p class="empty">${t('none')}</p>`}
+    <section class="panel roles">
+      <h2>👥 ${t('who_does_what')}</h2>
+      <ul class="role-list">
+        <li><b>${t('r_editor')}</b> ${t('r_editor_d')}</li>
+        <li><b>${t('r_compliance')}</b> ${t('r_compliance_d')}</li>
+        <li><b>${t('r_teamlead')}</b> ${t('r_teamlead_d')}</li>
+        <li><b>${t('r_organiser')}</b> ${t('r_organiser_d')}</li>
+        <li><b>${t('r_advisor')}</b> ${t('r_advisor_d')}</li>
+      </ul>
+    </section>`;
+}
+
+// ── Team-lead huddle: the 3-minute update as a 10-minute Monday meeting ──
+function viewHuddle() {
+  const prof = P();
+  const items = posts.list(sec.me()).filter(p => p.status === 'published' && posts.relevant(p, prof))
+    .sort((a, b) => posts.score(b, prof, {}) - posts.score(a, prof, {})).slice(0, 5);
+  const i = Math.min(ui.huddleIdx, items.length - 1), p = items[i];
+  if (!p) return `<p class="empty">${t('none')}</p>`;
+  return `<button class="link back" data-act="nav" data-v="digest">← ${t('nav_digest')}</button>
+    <div class="huddle">
+      <p class="small muted">${t('huddle_title')} · ${i + 1} / ${items.length}</p>
+      <div class="meta"><span class="tag c-${p.category}">${L(catOf(p.category))}</span>${p.urgency !== 'info' ? `<span class="urg ${p.urgency}">${t('u_' + p.urgency)}</span>` : ''}</div>
+      <h1>${esc(L(p.title))}</h1>
+      <p class="big-text">${esc(L(p.impact))}</p>
+      ${p.action ? `<div class="action-box"><b>⚑ ${esc(L(p.action))}</b><span class="small">${t('deadline')}: ${fmtDate(p.action.due)}</span><span class="small muted">${t('huddle_who')}</span></div>` : ''}
+      ${OWNERS[p.category] ? `<p class="owner small">👤 ${t('owner')}: ${esc(L(OWNERS[p.category]))}</p>` : ''}
+      <div class="row"><button class="btn" data-act="huddle-prev" ${i === 0 ? 'disabled' : ''}>← ${t('prev')}</button>
+        <button class="btn primary" data-act="huddle-next" ${i === items.length - 1 ? 'disabled' : ''}>${t('next')} →</button></div>
+    </div>`;
 }
 const i18nDay = d => (integ.ymd(d) === integ.ymd(new Date()) ? t('today') + ' · ' : '') + fmtDay(d);
 const providerName = () => integ.CAL_PROVIDERS.find(p => p.id === V().calendar.provider)?.name || '';
@@ -493,7 +613,8 @@ function viewSettings() {
   return `<h1 class="page-title">${t('nav_settings')}</h1>
   <section class="panel">
     <h2>${t('profile')}</h2>
-    <p><b>${esc(p.name)}</b> · ${roleName(p.role)} · ${esc(p.office)}</p>
+    <p><b>${esc(p.name)}</b> · ${roleName(p.role)} · ${esc(marketName(p.office))}</p>
+    <label>${t('market')}<select data-input="market">${MARKETS.map(m => `<option value="${m.id}" ${m.id === marketOf(p.office) ? 'selected' : ''}>${L(m)}</option>`).join('')}</select></label>
     <label>${t('role')}<select data-input="role">${ROLES.map(r => `<option value="${r.id}" ${r.id === p.role ? 'selected' : ''}>${L(r)}</option>`).join('')}</select></label>
     <p class="small muted">${t('segments')}</p>
     <div class="choices compact">${SEGMENTS.map(g => `<button class="choice ${p.segments.includes(g.id) ? 'on' : ''}" data-act="toggle-seg" data-id="${g.id}" aria-pressed="${p.segments.includes(g.id)}">${L(g)}</button>`).join('')}</div>
@@ -585,6 +706,14 @@ $app.addEventListener('click', async e => {
     }
     case 'lock-switch': await sec.logout(); ui.locked = null; break;
     case 'set-role': P().role = id; save(); break;
+    case 'set-market': P().office = id; save(); break;
+    case 'meet-choice': V().meetings = { ...(V().meetings || {}), [id]: b.dataset.c }; save(); break;
+    case 'meet-scope': ui.meetScope = b.dataset.s; break;
+    case 'meet-reset': V().meetings = {}; save(); toast(t('reset_done'), 'ok'); break;
+    case 'meet-info': modal(`<h2>${t('meet_why_title')}</h2><p>${t('meet_why_1')}</p><p>${t('meet_why_2')}</p><p class="small muted">${t('meet_why_ref')}</p><button class="btn primary" data-close>OK</button>`); return;
+    case 'huddle-start': ui.view = 'huddle'; ui.huddleIdx = 0; window.scrollTo(0, 0); break;
+    case 'huddle-next': ui.huddleIdx++; break;
+    case 'huddle-prev': ui.huddleIdx = Math.max(0, ui.huddleIdx - 1); break;
     case 'toggle-seg': {
       const s = P().segments; const i = s.indexOf(id);
       if (i >= 0 && s.length === 1 && V().onboarded) { toast(t('pick_segment'), 'err'); return; }
@@ -674,6 +803,7 @@ $app.addEventListener('input', e => {
 $app.addEventListener('change', e => {
   const el = e.target, k = el.dataset.input; if (!k) return;
   if (k === 'role') { P().role = el.value; save(); render(); }
+  if (k === 'market') { P().office = el.value; save(); render(); }
   if (k === 'eprefs') { V().email.prefs[el.dataset.k] = el.checked; save(); render(); }
 });
 

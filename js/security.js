@@ -66,9 +66,9 @@ let current = null; // { id, username, key, vault }
 
 export function newVault(profile) {
   return {
-    profile: { name: '', role: 'advisor', segments: [], office: 'Göteborg', lang: 'en', ...profile },
+    profile: { name: '', role: 'advisor', segments: [], office: 'gbg', lang: 'en', ...profile },
     onboarded: false,
-    read: {}, actioned: {}, notes: {}, saved: {},
+    read: {}, actioned: {}, notes: {}, saved: {}, meetings: {},
     email: { address: '', verified: false, prefs: { daily: true, urgent: true, weekly: false, scan: false } },
     calendar: { provider: '', connectedAt: null, added: [] },
     stats: { digests: [], opened: {} },

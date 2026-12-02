@@ -63,6 +63,7 @@ export function mockWeek(userId, from = new Date()) {
     out.push({ title: internal[0], start: at(day, 8, 30), end: at(day, 8, 45), kind: 'internal' });
     const slots = [[9, 0], [10, 30], [13, 0], [14, 30], [16, 0]];
     for (const [h, m] of slots) {
+      if (dow === 2 && h < 10) continue; // Tuesday 08:30–10:00 is the proposed internal info window
       if (rnd() < 0.68) {
         const len = rnd() < 0.5 ? 60 : 75;
         const s = at(day, h, m);
