@@ -721,7 +721,7 @@ $app.addEventListener('submit', async e => {
 async function doLogin(u, p) {
   ui.lastUser = u;
   ui.busy = true; ui.loginErr = ''; render();
-  try { await sec.login(u, p); ui.locked = null; ui.view = 'feed'; ui.onbStep = 0; calCache = null; applyUserLang(); }
+  try { await sec.login(u, p); ui.locked = null; ui.view = 'feed'; ui.onbStep = 0; calCache = null; P().lang = lang(); save(); }
   catch { ui.loginErr = 'err_login'; }
   ui.busy = false; render();
 }
@@ -776,13 +776,16 @@ setInterval(async () => {
 
 // ── Boot ────────────────────────────────────────────────────────────
 (async function boot() {
+  // ?lang=sv / ?lang=en (used by the Mac launchers) sets the start language.
+  const qLang = new URLSearchParams(location.search).get('lang');
+  if (qLang === 'sv' || qLang === 'en') localStorage.setItem('pulse:lang', qLang);
   setLang(localStorage.getItem('pulse:lang') || 'en');
   if (location.hash === '#digest') ui.view = 'digest';
   $app.innerHTML = `<div class="boot">${logo(true)}<p>SEB Pulse</p></div>`;
   await sec.ensureDemoUsers(DEMO_USERS);
   const r = await sec.resume();
   if (r?.locked) ui.locked = { username: r.username };
-  if (sec.me()) applyUserLang();
+  if (sec.me()) { if (qLang) { P().lang = qLang; save(); } applyUserLang(); }
   render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
