@@ -1,6 +1,6 @@
 # SEB Pulse – demo script (≈ 6 minutes)
 
-**Live link:** _(added after deploy)_ · QR code: `qr.svg` (put it on a slide)
+**Live link:** https://pumbar187.github.io/seb-pulse/ · QR code: `qr.svg` (put it on a slide)
 
 Before presenting: open the link once on the presenting phone or laptop so it's cached. Then it also works without Wi-Fi.
 
