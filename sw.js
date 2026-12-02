@@ -1,6 +1,6 @@
 // Service worker: app shell is cached so the installed app opens instantly
 // and works offline for everything already loaded. Bump VERSION on deploy.
-const VERSION = 'pulse-v2';
+const VERSION = 'pulse-v3';
 const SHELL = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/app.js', 'js/i18n.js', 'js/security.js', 'js/posts.js', 'js/integrations.js',
