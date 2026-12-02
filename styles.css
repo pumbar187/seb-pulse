@@ -271,3 +271,44 @@ details summary { cursor: pointer; font-weight: 700; color: var(--blue); padding
 .modal { background: #fff; border-radius: 18px; padding: 1.2rem 1.3rem; max-width: 440px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
 .modal h2 { margin-top: .2rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ── Meeting guide, protected client time, owners, huddle ─────────── */
+.impact-meet { align-self: flex-start; margin-top: .35rem; background: rgba(255,255,255,.16); border: 0; color: #fff; border-radius: 999px; padding: .25rem .7rem; font-weight: 700; }
+.owner { color: var(--muted); margin: .2rem 0 .4rem; }
+.huddle-btn { width: 100%; margin-bottom: .4rem; border-color: var(--brand); color: var(--brand); }
+.info-inline { background: none; border: 0; color: var(--blue); font-size: 1rem; vertical-align: middle; min-width: 36px; min-height: 36px; }
+.meet-sum, .balance { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin: .7rem 0 .5rem; }
+.balance { grid-template-columns: repeat(3, 1fr); }
+.meet-sum > *, .balance > * { background: #fff; border: 0; border-radius: 12px; padding: .55rem .3rem; text-align: center; display: flex; flex-direction: column; box-shadow: var(--shadow); }
+.meet-sum b, .balance b { font-size: 1.25rem; }
+.meet-sum span, .balance span { font-size: .7rem; color: var(--muted); line-height: 1.2; }
+.meet-sum > :nth-child(1) b { color: var(--brand); }
+.meet-sum > :nth-child(3) b { color: var(--blue); }
+.saved-line { background: var(--ok-bg); color: var(--ok); font-weight: 700; border-radius: 12px; padding: .6rem .9rem; margin: .4rem 0; }
+.mcard { background: #fff; border-radius: var(--r); padding: .8rem 1rem .7rem; box-shadow: var(--shadow); margin: .55rem 0; border-left: 5px solid var(--line); }
+.mcard.lvl-live { border-left-color: var(--brand); }
+.mcard.lvl-optional { border-left-color: #9AA79F; }
+.mcard.lvl-summary { border-left-color: var(--blue); }
+.mcard.lvl-skip { opacity: .7; }
+.mbadge { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: .15rem .5rem; border-radius: 6px; }
+.mbadge.live { background: #E3F1E7; color: var(--brand-dark); }
+.mbadge.optional { background: #EEF2EF; color: #33433A; }
+.mbadge.summary { background: var(--info-bg); color: var(--info); }
+.mbadge.skip { background: #F4F4F4; color: var(--muted); }
+.why { background: #F4F8F5; border-radius: 8px; padding: .4rem .6rem; }
+.warn-line { color: var(--imp); font-weight: 600; margin: .3rem 0; }
+.choice-row { display: inline-flex; background: #E3E9E5; padding: 3px; border-radius: 999px; margin: .4rem 0 .1rem; }
+.choice-row button { border: 0; background: none; padding: .4rem .75rem; white-space: nowrap; border-radius: 999px; font-weight: 700; font-size: .85rem; color: var(--muted); min-height: 36px; }
+.choice-row button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.role-list { list-style: none; padding: 0; }
+.role-list li { padding: .4rem 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.ev.meeting { color: var(--brand-dark); font-weight: 600; }
+.ev.meeting.clash { color: var(--urg); }
+.ev.window { color: var(--blue); background: var(--info-bg); border-radius: 8px; padding-left: .4rem; font-weight: 600; }
+.huddle { background: #fff; border-radius: 18px; padding: 1.2rem 1.3rem; box-shadow: var(--shadow); }
+.huddle h1 { font-size: 1.7rem; margin: .5rem 0; }
+.huddle .big-text { font-size: 1.15rem; }
+.huddle .action-box { margin: 1rem 0; }
+@media (max-width: 420px) { .tabs button { font-size: .64rem; } .tabs button span:first-child { font-size: 1.15rem; } }
+.top .brand { min-width: 0; flex: 1; }
+.top .brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
